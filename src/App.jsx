@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
-const ADMIN_PASSWORD = import.meta.env.VITE_ADMIN_PASSWORD;
 
 const styles = `
   @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
@@ -635,6 +634,8 @@ export default function App() {
   const [showAdmin, setShowAdmin] = useState(false);
   const [adminStep, setAdminStep] = useState("password");
   const [passwordInput, setPasswordInput] = useState("");
+  // Only kept in memory while the admin panel is open. The backend checks it.
+  const [adminPassword, setAdminPassword] = useState("");
   const [adminStatus, setAdminStatus] = useState(null);
   const [uploadedDocs, setUploadedDocs] = useState([]);
   const [uploading, setUploading] = useState(false);
@@ -665,16 +666,54 @@ export default function App() {
       setShowAdmin(true);
       setAdminStep("password");
       setPasswordInput("");
+      setAdminPassword("");
       setAdminStatus(null);
     }
   };
 
-  const handlePasswordSubmit = () => {
-    if (passwordInput === ADMIN_PASSWORD) {
-      setAdminStep("upload");
-      setAdminStatus(null);
-    } else {
-      setAdminStatus({ type: "error", text: "Incorrect password." });
+  const closeAdmin = () => {
+    setShowAdmin(false);
+    setAdminPassword("");
+    setPasswordInput("");
+  };
+
+  const handlePasswordSubmit = async () => {
+    if (!passwordInput) return;
+    setAdminStatus({ type: "loading", text: "Checking..." });
+    try {
+      const res = await fetch(`${API_URL}/docs`, {
+        headers: { "x-admin-password": passwordInput }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        setAdminPassword(passwordInput);
+        setPasswordInput("");
+        setUploadedDocs((data.docs || []).map(d => d.name));
+        setAdminStep("upload");
+        setAdminStatus(null);
+      } else {
+        setAdminStatus({ type: "error", text: data.error || "Incorrect password." });
+      }
+    } catch {
+      setAdminStatus({ type: "error", text: "Could not connect to backend." });
+    }
+  };
+
+  const handleClearDocs = async () => {
+    try {
+      const res = await fetch(`${API_URL}/clear-docs`, {
+        method: "POST",
+        headers: { "x-admin-password": adminPassword }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        setUploadedDocs([]);
+        setAdminStatus({ type: "success", text: "All documents cleared." });
+      } else {
+        setAdminStatus({ type: "error", text: data.error || "Could not clear documents." });
+      }
+    } catch {
+      setAdminStatus({ type: "error", text: "Could not connect to backend." });
     }
   };
 
@@ -691,14 +730,14 @@ export default function App() {
     try {
       const res = await fetch(`${API_URL}/upload`, {
         method: "POST",
-        headers: { "x-admin-password": ADMIN_PASSWORD },
+        headers: { "x-admin-password": adminPassword },
         body: formData
       });
       const data = await res.json();
 
       if (data.success) {
-        setUploadedDocs(prev => [...prev, file.name]);
-        setAdminStatus({ type: "success", text: `✓ ${file.name} loaded (${data.chunks} chunks)` });
+        setUploadedDocs(prev => [...prev.filter(n => n !== file.name), file.name]);
+        setAdminStatus({ type: "success", text: `✓ ${file.name}: ${data.message || `Saved ${data.chunks} chunks to disk`}` });
       } else {
         setAdminStatus({ type: "error", text: data.error || "Upload failed." });
       }
@@ -726,7 +765,10 @@ export default function App() {
         body: JSON.stringify({ question, history: messages })
       });
       const data = await res.json();
-      setMessages(prev => [...prev, { role: "ai", text: data.answer }]);
+      setMessages(prev => [...prev, {
+        role: "ai",
+        text: data.answer || "Sorry, something went wrong. Please try again."
+      }]);
     } catch {
       setMessages(prev => [...prev, {
         role: "ai",
@@ -925,7 +967,7 @@ export default function App() {
 
       {/* Admin modal */}
       {showAdmin && (
-        <div className="admin-overlay" onClick={e => { if (e.target === e.currentTarget) setShowAdmin(false); }}>
+        <div className="admin-overlay" onClick={e => { if (e.target === e.currentTarget) closeAdmin(); }}>
           <div className="admin-modal">
             {adminStep === "password" ? (
               <>
@@ -946,7 +988,7 @@ export default function App() {
                 <button className="admin-btn" onClick={handlePasswordSubmit}>
                   Continue
                 </button>
-                <button className="admin-cancel" onClick={() => setShowAdmin(false)}>
+                <button className="admin-cancel" onClick={closeAdmin}>
                   Cancel
                 </button>
               </>
@@ -988,14 +1030,7 @@ export default function App() {
 <button
   className="admin-cancel"
   style={{ marginBottom: "10px", borderColor: "#3a1a1a", color: "#f87171" }}
-  onClick={async () => {
-    await fetch(`${API_URL}/clear-docs`, {
-      method: "POST",
-      headers: { "x-admin-password": ADMIN_PASSWORD }
-    });
-    setUploadedDocs([]);
-    setAdminStatus({ type: "success", text: "All documents cleared." });
-  }}
+  onClick={handleClearDocs}
 >
   🗑 Clear all documents
 </button>
