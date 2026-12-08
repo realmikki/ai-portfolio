@@ -47,8 +47,8 @@ if errorlevel 1 (
 )
 
 REM ---- 3. Cloudflare Tunnel ----
-where cloudflared >nul 2>nul
-if errorlevel 1 (
+call :findcloudflared
+if not defined CLOUDFLARED (
   echo [WARNING] cloudflared is not installed, so the site can't reach this PC yet.
 ) else if not exist "%USERPROFILE%\.cloudflared\config.yml" (
   echo [WARNING] %USERPROFILE%\.cloudflared\config.yml is missing. Set up the tunnel first.
@@ -80,8 +80,22 @@ goto serverloop
 REM ---- Keeps the tunnel running: restarts it if it stops ----
 :tunnel
 title AI Portfolio - tunnel
+call :findcloudflared
 :tunnelloop
-cloudflared tunnel --config "%USERPROFILE%\.cloudflared\config.yml" run
+"%CLOUDFLARED%" tunnel --config "%USERPROFILE%\.cloudflared\config.yml" run
 echo Tunnel stopped. Restarting in 5 seconds... (close this window to stop it)
 timeout /t 5 /nobreak >nul
 goto tunnelloop
+
+REM ---- Finds cloudflared.exe (own folder first, then PATH) ----
+:findcloudflared
+set "CLOUDFLARED="
+if exist "%LOCALAPPDATA%\Programs\cloudflared\cloudflared.exe" (
+  set "CLOUDFLARED=%LOCALAPPDATA%\Programs\cloudflared\cloudflared.exe"
+  exit /b 0
+)
+for /f "delims=" %%i in ('where cloudflared 2^>nul') do (
+  set "CLOUDFLARED=%%i"
+  exit /b 0
+)
+exit /b 0

@@ -46,11 +46,16 @@ Files the server writes (all git-ignored):
 
 Run these in PowerShell.
 
-1. Install cloudflared:
-   ```powershell
-   winget install --id Cloudflare.cloudflared
-   ```
+1. Install cloudflared. Either:
+   - `winget install --id Cloudflare.cloudflared` (needs an admin popup), or
+   - download `cloudflared-windows-amd64.exe` from
+     https://github.com/cloudflare/cloudflared/releases and save it as
+     `%LOCALAPPDATA%\Programs\cloudflared\cloudflared.exe` (no admin needed;
+     `start.bat` looks there first). Use the full path in the commands below.
+
    Close and reopen PowerShell after installing.
+   `cloudflared tunnel login` prints a link. You can open it on any device,
+   but sign in to Cloudflare first, then open the link again.
 2. Log in. A browser opens; pick the `mikaelgaup.com` site:
    ```powershell
    cloudflared tunnel login
