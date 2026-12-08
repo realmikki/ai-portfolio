@@ -36,7 +36,7 @@ const SYNONYM_GROUPS = [
   ["hobbies", "hobby", "hobbyer", "fritid", "interests", "interesser", "free", "spare"],
   ["food", "mat", "spise", "eat", "eating", "favourite", "favorite", "favoritt"],
   ["esports", "e-sport", "gaming", "gamer", "games", "spill", "professional", "profesjonell"],
-  ["age", "old", "alder", "gammel", "born", "født"],
+  ["age", "old", "alder", "gammel", "born", "født", "fødselsdato", "birthday", "bursdag", "fødselsdag", "birth", "fyller", "turns"],
   ["live", "lives", "bor", "location", "city", "by", "from", "fra"]
 ];
 

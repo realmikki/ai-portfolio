@@ -11,6 +11,7 @@ import { extractText } from "./lib/extractText.js";
 import { retrieveRelevantChunks } from "./lib/retrieve.js";
 import { askOllama } from "./lib/ollama.js";
 import { detectLanguage } from "./lib/language.js";
+import { ageText, todayText } from "./lib/age.js";
 import { createRateLimiter, clientIp } from "./lib/rateLimit.js";
 import {
   setSeedText,
@@ -30,6 +31,8 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const LOG_FILE = path.join(__dirname, "chat-logs.txt");
 const HISTORY_LIMIT = 10;
 const MAX_QUESTION_CHARS = 2000;
+// Optional, YYYY-MM-DD. Kept in .env so it isn't in the public repo.
+const BIRTH_DATE = process.env.BIRTH_DATE || "";
 
 const ALLOWED_ORIGINS = [
   "https://mikaelgaup.com",
@@ -48,9 +51,10 @@ if (ADMIN_PASSWORD.length < 12 || ADMIN_PASSWORD === "changeme") {
 
 // ---------- Built-in knowledge ----------
 const ABOUT_MIKAEL = `
-Mikael Gaup is a Frontend & Mobile Developer, 2nd year IT student at Høyskolen Kristiania
-in Norway, studying frontend and mobile development. He is a former professional esports
-athlete, currently working in IT support while building AI-powered applications.
+Mikael Gaup is a Frontend & Mobile Developer and a 3rd year student on the bachelor in
+Information Technology - Frontend and Mobile Development at Høyskolen Kristiania in Oslo,
+Norway. He works in IT support (IT-brukerstøtte) at Høyskolen Kristiania. He is a former
+professional esports athlete and builds AI-powered applications.
 
 Tech stack: React, Node.js, Kotlin, Java, C#, Python, C, Git.
 
@@ -133,6 +137,8 @@ Visitors ask about Mikael's skills, experience, education, projects and how to c
 Rules:
 - You are Mikael's assistant, not Mikael. Always talk about Mikael in the third person ("Mikael has...", "han har...").
 - Use the context below to answer. If the context does not contain the answer, say you don't have that information. Never make things up.
+- Never guess or draw conclusions about things the context doesn't state directly, such as Mikael's plans, whether he is looking for a job, his opinions or private life. Instead, suggest contacting Mikael by e-mail or LinkedIn.
+- The "Søkeord" lines in the context are only search keywords, not facts. Don't repeat them.
 - Keep answers short, friendly and conversational.
 - Always reply in the same language as the visitor's latest message (Norwegian or English).
 `.trim();
@@ -165,6 +171,10 @@ app.post("/ask", async (req, res) => {
 
   logQuestion(question);
 
+  // Refresh the age chunk so it is always correct for today's date.
+  const age = ageText(BIRTH_DATE);
+  if (age) setSeedText("age", age);
+
   const relevant = retrieveRelevantChunks(getAllChunks(), question, 5);
   const context = relevant.map(c => c.text).join("\n---\n");
 
@@ -174,7 +184,7 @@ app.post("/ask", async (req, res) => {
     : "The visitor wrote in English. Answer in English.";
 
   const systemContent =
-    `${SYSTEM_PROMPT}\n\n${languageRule}\n\nContext about Mikael:\n${context || "(no context found)"}`;
+    `${SYSTEM_PROMPT}\n\nToday's date: ${todayText()}.\n${languageRule}\n\nContext about Mikael:\n${context || "(no context found)"}`;
 
   // Frontend sends [{ role: "user" | "ai", text }]; keep only the last 10.
   const pastTurns = (Array.isArray(history) ? history : [])
@@ -204,6 +214,15 @@ app.post("/ask", async (req, res) => {
   }
 });
 
+// In .txt uploads, skip "# comment" lines and lines that still contain an
+// unfilled "[FYLL INN" placeholder, so a half-finished template is safe to upload.
+function stripTemplateLines(text) {
+  return text
+    .split(/\r?\n/)
+    .filter(line => !line.trim().startsWith("#") && !/\[FYLL INN/i.test(line))
+    .join("\n");
+}
+
 // ---------- Admin endpoints ----------
 // Used by the admin panel to check the password before showing the upload screen.
 app.post("/admin/login", requireAdmin, (_req, res) => {
@@ -228,7 +247,8 @@ app.post("/upload", requireAdmin, (req, res, next) => {
   }
 
   try {
-    const text = await extractText(name, file.buffer);
+    let text = await extractText(name, file.buffer);
+    if (ext === "txt") text = stripTemplateLines(text);
     if (!text.trim()) {
       return res.status(400).json({ success: false, error: "No text found in that file." });
     }

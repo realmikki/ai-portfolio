@@ -4,7 +4,15 @@ const NORWEGIAN_WORDS = new Set([
   "er", "og", "ikke", "jeg", "du", "han", "hun", "har", "kan", "vil", "skal",
   "på", "med", "til", "fra", "om", "det", "den", "som", "en", "et", "ei",
   "hei", "takk", "fortell", "litt", "noe", "mye", "hans", "seg", "meg", "deg",
-  "erfaring", "utdanning", "utdannelse", "jobber", "studerer", "prosjekter", "kontakt"
+  "erfaring", "utdanning", "utdannelse", "jobber", "studerer", "prosjekter", "kontakt",
+  "ser", "etter", "jobb", "gammel", "alder", "bor", "kommer", "fra", "hvilket", "hvilken",
+  "noen", "nå", "også", "eller", "men", "bare", "være", "vært", "blitt", "blir", "var",
+  "hvis", "fordi", "kunne", "skulle", "ville", "må", "får", "gjør", "gjøre", "liker",
+  "snakker", "språk", "spiller", "spilte", "laget", "lager", "bygget", "jobbet", "studier",
+  "skole", "fritid", "hobbyer", "sin", "sitt", "sine", "dem", "oss", "vi", "dere", "de",
+  "hans", "henne", "ham", "denne", "dette", "disse", "her", "der", "nei", "ja", "jo",
+  "mange", "flere", "hvem", "ferdigheter", "kompetanse", "lønn", "ansette", "tilgjengelig",
+  "prosjekt", "appen", "nettsiden", "fortelle", "vet", "si", "sier", "går", "gikk"
 ]);
 const ENGLISH_WORDS = new Set([
   "what", "who", "where", "how", "why", "which", "when",
