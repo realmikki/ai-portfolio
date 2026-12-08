@@ -37,7 +37,9 @@ const SYNONYM_GROUPS = [
   ["food", "mat", "spise", "eat", "eating", "favourite", "favorite", "favoritt"],
   ["esports", "e-sport", "gaming", "gamer", "games", "spill", "professional", "profesjonell"],
   ["age", "old", "alder", "gammel", "born", "født", "fødselsdato", "birthday", "bursdag", "fødselsdag", "birth", "fyller", "turns"],
-  ["live", "lives", "bor", "location", "city", "by", "from", "fra"]
+  ["live", "lives", "bor", "location", "city", "by", "from", "fra"],
+  ["code", "kode", "koden", "kildekode", "github", "repo", "repository", "source"],
+  ["link", "linken", "lenke", "lenken", "url", "https", "nettside", "nettsiden", "website"]
 ];
 
 function expandKeywords(keywords) {

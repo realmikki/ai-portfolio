@@ -12,6 +12,7 @@ import { retrieveRelevantChunks } from "./lib/retrieve.js";
 import { askOllama } from "./lib/ollama.js";
 import { detectLanguage } from "./lib/language.js";
 import { ageText, todayText } from "./lib/age.js";
+import { toBokmal } from "./lib/bokmal.js";
 import { createRateLimiter, clientIp } from "./lib/rateLimit.js";
 import {
   setSeedText,
@@ -175,12 +176,21 @@ app.post("/ask", async (req, res) => {
   const age = ageText(BIRTH_DATE);
   if (age) setSeedText("age", age);
 
-  const relevant = retrieveRelevantChunks(getAllChunks(), question, 5);
+  // Also search with the visitor's previous question, so follow-ups like
+  // "Har du en link til det?" still find the right section.
+  const previousQuestion = (Array.isArray(history) ? history : [])
+    .filter(m => m && m.role === "user" && typeof (m.text ?? m.content) === "string")
+    .map(m => String(m.text ?? m.content).slice(0, 500))
+    .at(-1) || "";
+  const relevant = retrieveRelevantChunks(getAllChunks(), `${question} ${previousQuestion}`, 5);
   const context = relevant.map(c => c.text).join("\n---\n");
 
   const lang = detectLanguage(question);
   const languageRule = lang === "no"
-    ? "The visitor wrote in Norwegian. Answer in Norwegian (bokmål)."
+    ? "Besøkende skrev på norsk. Svar på vanlig, moderne norsk bokmål, slik folk i Oslo skriver. " +
+      "Ikke bruk nynorsk, dialekt, dansk eller svensk. Skriv for eksempel «ikke» (ikke «ikkje»), " +
+      "«jeg» (ikke «eg»), «hva» (ikke «kva»), «hvordan» (ikke «korleis»), «fra» (ikke «frå»), " +
+      "«bare» (ikke «berre»), «se» (ikke «sjå»), «mye» (ikke «mykje»), «linjen» (ikke «linja»)."
     : "The visitor wrote in English. Answer in English.";
 
   const systemContent =
@@ -202,7 +212,8 @@ app.post("/ask", async (req, res) => {
   ];
 
   try {
-    const answer = await askOllama(messages);
+    let answer = await askOllama(messages);
+    if (lang === "no") answer = toBokmal(answer);
     res.json({ answer: answer || "Sorry, I didn't get a response. Try again?" });
   } catch (err) {
     console.error("Ollama request failed:", err.message);

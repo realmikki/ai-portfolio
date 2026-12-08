@@ -15,7 +15,7 @@ export async function askOllama(messages) {
       messages,
       stream: false,
       keep_alive: "30m",
-      options: { temperature: 0.4, num_ctx: 8192 }
+      options: { temperature: 0.3, num_ctx: 8192 }
     }),
     signal: AbortSignal.timeout(TIMEOUT_MS)
   });
