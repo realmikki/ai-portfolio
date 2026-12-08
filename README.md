@@ -105,6 +105,6 @@ Open [http://localhost:5173](http://localhost:5173)
 
 ## About me
 
-2nd year IT student at Høyskolen Kristiania, studying frontend and mobile development. Former professional esports athlete, currently working in IT support while building AI-powered applications.
+3rd year IT student at Høyskolen Kristiania, studying frontend and mobile development. Former professional esports athlete, currently working in IT support while building AI-powered applications.
 
 [LinkedIn](https://www.linkedin.com/in/mikael-gaup-775699353/) · [mikaelgaup.com](https://mikaelgaup.com)

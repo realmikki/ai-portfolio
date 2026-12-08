@@ -819,7 +819,7 @@ export default function App() {
           <div className="profile-title">Frontend & Mobile Developer</div>
 
           <div className="profile-bio">
-            2nd year IT student at Høyskolen Kristiania. Building AI-powered web apps, learning Python and C. Former esports pro turned developer.
+            3rd year IT student at Høyskolen Kristiania. Building AI-powered web apps, learning Python and C. Former esports pro turned developer.
           </div>
 
           <div className="divider" />
